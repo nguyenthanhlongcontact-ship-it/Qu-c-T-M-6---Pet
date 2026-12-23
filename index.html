@@ -1,3 +1,5 @@
+index.html
+100%
 <!DOCTYPE html>
 <html lang="vi">
 <head>
@@ -47,7 +49,8 @@
     background: linear-gradient(125deg, var(--navy-dark) 0%, var(--navy) 45%, var(--primary) 100%);
     color: white;
     padding: 12px 20px;
-    position: relative;
+    position: sticky;
+    top: 0;
     z-index: 200;
     box-shadow: 0 6px 18px rgba(16, 25, 69, 0.25);
     border-bottom: 3px solid var(--accent);
@@ -327,7 +330,7 @@
 
   table.vocab-table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
   table.vocab-table th, table.vocab-table td { border: 1px solid #e2e8f0; padding: 9px 10px; text-align: left; vertical-align: top; }
-  table.vocab-table th { background: var(--navy); color: white; position: relative; }
+  table.vocab-table th { background: var(--navy); color: white; position: sticky; top: 82px; }
   table.vocab-table tr:nth-child(even) { background: #f8fafc; }
 
   .lesson-pills { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
@@ -839,26 +842,12 @@ function applyManualBase64() {
 }
 
 // ========== STATE & AUDIO ==========
-
-// ========== SAFE STORAGE WRAPPER (Tránh lỗi trắng trang trong iframe/Google Sites) ==========
-const safeStorage = {
-  _mem: {},
-  getItem(k) {
-    try { return window.localStorage ? window.safeStorage.getItem(k) : (this._mem[k] ?? null); }
-    catch (e) { return this._mem[k] ?? null; }
-  },
-  setItem(k, v) {
-    try { if (window.localStorage) window.safeStorage.setItem(k, v); }
-    catch (e) { this._mem[k] = String(v); }
-  }
-};
-
 let soundOn = true;
 let showVi = true;
 let playMode = 'solo';
 let activePlayerIdx = 0;
 let vocabViewMode = 'grid';
-let learnedWords = JSON.parse(safeStorage.getItem('u3_learned') || '[]');
+let learnedWords = JSON.parse(localStorage.getItem('u3_learned') || '[]');
 let toastTimer = null;
 
 function showToast(msg) {
@@ -871,7 +860,7 @@ function showToast(msg) {
 
 const AVATARS = ['🐶','🦁','🐿️','🐆','🐱','🐼','🦊','🐯','🐸','🐵','🐰','🐧','🦄','🐢','🐬'];
 
-let students = JSON.parse(safeStorage.getItem('u3_students_v3') || 'null') || [
+let students = JSON.parse(localStorage.getItem('u3_students_v3') || 'null') || [
   { id: 1, name: 'Phú', avatar: '🐶', score: 0, team: 'A', present: true },
   { id: 2, name: 'Tùng Lâm', avatar: '🦁', score: 0, team: 'B', present: true },
   { id: 3, name: 'Bích Trâm', avatar: '🐿️', score: 0, team: 'A', present: true },
@@ -881,7 +870,7 @@ let students = JSON.parse(safeStorage.getItem('u3_students_v3') || 'null') || [
   { id: 7, name: 'Thư', avatar: '🦊', score: 0, team: 'A', present: true }
 ];
 
-function saveStudents() { safeStorage.setItem('u3_students_v3', JSON.stringify(students)); }
+function saveStudents() { localStorage.setItem('u3_students_v3', JSON.stringify(students)); }
 function getPresentStudents() { return students.filter(s => s.present !== false); }
 
 function playTone(freq=520, dur=0.12, type='sine') {
@@ -1067,7 +1056,7 @@ function toggleVocabView() {
 function toggleLearned(word) {
   if (learnedWords.includes(word)) learnedWords = learnedWords.filter(w => w !== word);
   else learnedWords.push(word);
-  safeStorage.setItem('u3_learned', JSON.stringify(learnedWords));
+  localStorage.setItem('u3_learned', JSON.stringify(learnedWords));
   renderVocab();
 }
 function renderVocab() {
@@ -1643,8 +1632,8 @@ const LOGO_CANDIDATES = [
   { id:'globe', name:'AIES Global 2050', desc:'Quả cầu hiện đại tượng trưng cho thế hệ tương lai bền vững.', svg:`<svg viewBox="0 0 180 90" width="165" height="82"><rect x="18" y="12" width="144" height="66" rx="18" fill="#101945" stroke="#38bdf8" stroke-width="3"/><circle cx="54" cy="45" r="18" fill="#22c55e"/><text x="118" y="53" text-anchor="middle" font-size="24" font-weight="900" fill="#fde047">AIES</text></svg>` }
 ];
 
-let voteState = JSON.parse(safeStorage.getItem('u3_logo_vote_v3') || 'null') || { stage: 2, votes: {}, appliedId: 'crest' };
-function saveVoteState() { safeStorage.setItem('u3_logo_vote_v3', JSON.stringify(voteState)); }
+let voteState = JSON.parse(localStorage.getItem('u3_logo_vote_v3') || 'null') || { stage: 2, votes: {}, appliedId: 'crest' };
+function saveVoteState() { localStorage.setItem('u3_logo_vote_v3', JSON.stringify(voteState)); }
 
 function applyLogoToHeader(logoId) {
   const c = LOGO_CANDIDATES.find(x => x.id === logoId) || LOGO_CANDIDATES[0];
@@ -1724,20 +1713,14 @@ function openTabByName(name) {
   if (name === 'logovote') renderLogoVote();
 }
 
-// INIT (Bọc try/catch để tránh lỗi trắng trang)
-function initApp() {
-  try { renderAssets(); } catch (e) { console.error('renderAssets error:', e); }
-  try { renderPlayers(); } catch (e) { console.error('renderPlayers error:', e); }
-  try { renderVocab(); } catch (e) { console.error('renderVocab error:', e); }
-  try { renderLessons(); } catch (e) { console.error('renderLessons error:', e); }
-  try { renderGraded(); } catch (e) { console.error('renderGraded error:', e); }
-  try { startMillionaire(); } catch (e) { console.error('startMillionaire error:', e); }
-}
-if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', initApp);
-} else {
-  initApp();
-}
+// INIT
+renderAssets();
+renderPlayers();
+renderVocab();
+renderLessons();
+renderGraded();
+startMillionaire();
 </script>
 </body>
 </html>
+Đang hiển thị index.html.
